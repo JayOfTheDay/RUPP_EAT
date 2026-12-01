@@ -23,7 +23,7 @@ class _PickBuildingScreenState extends State<PickBuildingScreen> {
   @override
   void initState() {
     super.initState();
-    _future = context.read<CampusMapRepository>().load();
+    _future = context.read<CampusMapRepository>().load(refresh: true);
   }
 
   @override

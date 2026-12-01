@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import 'core/maps/campus_map_data.dart';
 import 'core/services/push_service.dart';
 import 'core/theme/app_theme.dart';
 import 'core/widgets/common.dart';
@@ -57,6 +58,7 @@ class _AuthGateState extends State<_AuthGate> {
     if (_lastStatus == auth.status) return;
     _lastStatus = auth.status;
     final notifications = context.read<NotificationProvider>();
+    context.read<CampusMapRepository>().clear();
     if (auth.status == AuthStatus.authenticated) {
       notifications.start();
       if (auth.user!.isCustomer) context.read<CartProvider>().load().catchError((_) {});

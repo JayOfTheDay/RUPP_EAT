@@ -25,7 +25,7 @@ class _CampusMapScreenState extends State<CampusMapScreen> {
   @override
   void initState() {
     super.initState();
-    _future = context.read<CampusMapRepository>().load();
+    _future = context.read<CampusMapRepository>().load(refresh: true);
   }
 
   void _openStore(String id) => Navigator.push(context, MaterialPageRoute(builder: (_) => StoreDetailScreen(storeId: id)));

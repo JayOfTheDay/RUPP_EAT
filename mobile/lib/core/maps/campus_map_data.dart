@@ -112,16 +112,26 @@ class CampusMap {
 List<LatLng> _points(dynamic raw) =>
     (raw as List? ?? []).map((p) => LatLng(toDouble((p as List)[0]), toDouble(p[1]))).toList();
 
-/// Loads GET /campus/map once per app session.
+/// Loads GET /campus/map, cached briefly (stores can be added, removed or re-created
+/// on the server at any time, so a stale cache would point pins at old store ids).
 class CampusMapRepository {
   CampusMapRepository(this._api);
   final ApiClient _api;
+  static const _ttl = Duration(minutes: 2);
   Future<CampusMap>? _cache;
+  DateTime? _loadedAt;
+
+  void clear() {
+    _cache = null;
+    _loadedAt = null;
+  }
 
   Future<CampusMap> load({bool refresh = false}) {
-    if (refresh || _cache == null) {
+    final expired = _loadedAt == null || DateTime.now().difference(_loadedAt!) > _ttl;
+    if (refresh || _cache == null || expired) {
       final future = _api.get('/campus/map').then((r) => CampusMap.fromJson((r['data'] as Map).cast()));
       _cache = future;
+      _loadedAt = DateTime.now();
       // Forget a failed load so the next screen retries.
       future.then((_) {}, onError: (_) {
         if (identical(_cache, future)) _cache = null;
