@@ -73,7 +73,7 @@ class CampusSeeder extends Seeder
     private function roomsFor(string $code, int $floor, int $floors): array
     {
         return match ($code) {
-            'CAN' => [['Seating area', 'hall'], ['Outdoor tables', 'other']],
+            'CAN', 'FC' => [['Seating area', 'hall'], ['Outdoor tables', 'other']],
             'AUD' => [['Main hall', 'hall'], ['Lobby', 'hall']],
             'LIB', 'HSL', 'FLIB' => [['Reading hall '.$floor, 'library'], ['Study room '.$floor.'01', 'other'], ['Study room '.$floor.'02', 'other']],
             'CKCC', 'CJCC' => [['Lobby', 'hall'], ['Training room '.$floor.'01', 'classroom'], ['Office '.$floor.'02', 'office']],

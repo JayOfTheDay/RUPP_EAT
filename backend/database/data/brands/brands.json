@@ -1,0 +1,42 @@
+{
+ "mugiya-udon": {
+  "logo_source": "Name badge (no public logo found)",
+  "real_logo": false
+ },
+ "potato-corner": {
+  "logo_source": "Wikipedia: File:Potato_Corner_Logo_2023.png (non-free, fair use)",
+  "real_logo": true
+ },
+ "day-one": {
+  "logo_source": "Name badge (no public logo found)",
+  "real_logo": false
+ },
+ "chatime": {
+  "logo_source": "chatime.com website icon (apple-touch-icon)",
+  "real_logo": true
+ },
+ "mixue": {
+  "logo_source": "Wikipedia: File:Mixue_Ice_Cream_&_Tea_logo.svg (non-free, fair use)",
+  "real_logo": true
+ },
+ "agit-bunsik": {
+  "logo_source": "Name badge (no public logo found)",
+  "real_logo": false
+ },
+ "louisa-coffee": {
+  "logo_source": "Wikipedia: File:Louisa_Coffee_Taiwanese_coffeehouse_chain_logo.png (non-free, fair use)",
+  "real_logo": true
+ },
+ "snow-yogurt": {
+  "logo_source": "foodpanda Cambodia brand logo (images.deliveryhero.io kh-logos/cr2km-logo.jpg)",
+  "real_logo": true
+ },
+ "wee-convenience": {
+  "logo_source": "Name badge (logo only seen on a TikTok screenshot)",
+  "real_logo": false
+ },
+ "yangguofu-malatang": {
+  "logo_source": "Name badge (no public logo found)",
+  "real_logo": false
+ }
+}

@@ -1,0 +1,17 @@
+{
+ "image": "assets/images/rupp_3d_map.png",
+ "width": 1866,
+ "height": 741,
+ "source": "Official Map of Royal University of Phnom Penh (2022), cropped from a screenshot; red circle removed",
+ "x": [
+  188679.2460879336,
+  173035.4074291651,
+  -20331559.48858816
+ ],
+ "y": [
+  -87297.79606325923,
+  127885.60357214102,
+  -12403789.370228793
+ ],
+ "note": "x = x[0]*lat + x[1]*lng + x[2]; y likewise (image pixels). Fitted on 10 numbered buildings."
+}

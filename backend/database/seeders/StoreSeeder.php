@@ -42,7 +42,7 @@ class StoreSeeder extends Seeder
                 ],
             ],
             [
-                'owner' => 'owner.khmer@rupp.edu.kh', 'name' => 'Khmer Kitchen', 'building' => 'CAN', 'pin' => [11.5687600, 104.8904600],
+                'owner' => 'owner.khmer@rupp.edu.kh', 'name' => 'Khmer Kitchen', 'building' => 'CAN', 'pin' => [11.5692300, 104.8910500],
                 'location' => 'Student Canteen, stall 3', 'phone' => '012 555 002',
                 'hours' => ['06:30', '20:00'], 'featured' => true, 'cover' => '1555939594-58d7cb561ad1',
                 'description' => 'Home-style Cambodian rice dishes cooked fresh every morning.',
@@ -56,7 +56,7 @@ class StoreSeeder extends Seeder
                 ],
             ],
             [
-                'owner' => 'owner.noodle@rupp.edu.kh', 'name' => 'Noodle House', 'building' => 'CAN', 'pin' => [11.5689000, 104.8907600],
+                'owner' => 'owner.noodle@rupp.edu.kh', 'name' => 'Noodle House', 'building' => 'CAN', 'pin' => [11.5693500, 104.8911800],
                 'location' => 'Student Canteen, stall 7', 'phone' => '012 555 003',
                 'hours' => ['07:00', '19:00'], 'featured' => false, 'cover' => '1569718212165-3a8278d5f624',
                 'description' => 'Kuy teav, fried noodles and ramen bowls near the Engineering Building.',

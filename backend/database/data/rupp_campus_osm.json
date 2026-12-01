@@ -459,28 +459,29 @@
    "official_map_no": 13,
    "floors": 1,
    "zone": "CF",
-   "osm_way": 184251890,
-   "osm_name": "Cafeteria",
-   "lat": 11.5688017,
-   "lng": 104.8905996,
+   "osm_way": null,
+   "osm_name": null,
+   "lat": 11.5692917,
+   "lng": 104.8911169,
    "polygon": [
     [
-     11.568828,
-     104.890456
+     11.5692037,
+     104.891009
     ],
     [
-     11.5688742,
-     104.8907992
+     11.5692364,
+     104.8912452
     ],
     [
-     11.5687622,
-     104.8908149
+     11.5693797,
+     104.8912248
     ],
     [
-     11.5687159,
-     104.8904717
+     11.569347,
+     104.8909886
     ]
-   ]
+   ],
+   "note": "Position fitted from the official RUPP map (No. 13); the OpenStreetMap \"Cafeteria\" footprint is a different structure."
   },
   {
    "code": "AUD",
@@ -772,6 +773,36 @@
      104.8937578
     ]
    ]
+  },
+  {
+   "code": "FC",
+   "name": "New Food Court",
+   "official_map_no": null,
+   "floors": 1,
+   "zone": "CF",
+   "osm_way": null,
+   "osm_name": null,
+   "lat": 11.5697307,
+   "lng": 104.8910511,
+   "polygon": [
+    [
+     11.5695981,
+     104.8908847
+    ],
+    [
+     11.5696484,
+     104.8912481
+    ],
+    [
+     11.5698633,
+     104.8912175
+    ],
+    [
+     11.569813,
+     104.8908541
+    ]
+   ],
+   "note": "New shops area between Building C and the football field, marked on the official RUPP map (fitted position)."
   }
  ],
  "zones": {

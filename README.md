@@ -123,7 +123,8 @@ All maps are locked to the RUPP Campus I outline (camera bounds and zoom 16–20
 
 | Feature | Where |
 |---|---|
-| **Campus food map**: every store pinned on its real building, tap to order | Home → map icon / "Find food on the RUPP Campus I map" |
+| **3D campus map**: the official RUPP map with every store pinned by its logo and the New Food Court highlighted (pinch to zoom) | Home → map icon → "3D campus map" (default) |
+| **Campus food map**: every store pinned on its real building, tap to order | Home → map icon → "Street map" |
 | **Pick building on map**: choose the delivery building by tapping it | Checkout → "Pick your building on the campus map" |
 | **Live driver tracking**: store, your building and the driver's real GPS, refreshed every 5 s | Order screen while the order is active |
 | **Driver navigation**: my position, store, destination, route line and "Google Maps" turn-by-turn button | Driver → active delivery |
@@ -138,6 +139,23 @@ Building names follow the official *Map of Royal University of Phnom Penh* (2022
 French Library, CJCC). Grouping buildings into faculties/areas and the floor/room numbers are sample data that admins
 can edit under Campus locations.
 
+## New Food Court
+
+Ten brand stores sit in the new shops area between Building C and the football field (the spot circled on the
+official map; position fitted at 11.56973°N, 104.89105°E): **Mugiya Udon Noodle, Potato Corner, Day One (Milk Tea × Coffee),
+Chatime, Mixue, Agit Bunsik, Louisa Coffee, Snow Yogurt, Wee Convenience Store and Yangguofu Malatang**
+(`backend/database/seeders/NewFoodCourtSeeder.php`). Menus and prices are **sample data** for the demo.
+
+**Logos** (`backend/database/data/brands`, sources in `brands.json`): Potato Corner, Mixue and Louisa Coffee come from their
+Wikipedia infoboxes (non-free, fair use), Chatime from its website icon, Snow Yogurt from its foodpanda Cambodia listing.
+Mugiya Udon, Day One, Agit Bunsik, Wee and Yangguofu have **name badges** because no public logo file was found; each
+store owner can upload the official logo in the dashboard (**Store profile → Logo**). Brand logos are trademarks of their
+owners; get the brands' permission before any public release.
+
+**3D map image**: `mobile/assets/images/rupp_3d_map.png` is the official *Map of Royal University of Phnom Penh* (2022),
+currently cropped from a screenshot with the hand-drawn circle removed. To use the full original, save it over that file
+and recalibrate `rupp_3d_map.json` (affine fit from map pixels to coordinates).
+
 ## Roles and driver sign-up
 
 The mobile **Sign up** screen asks *Order food* (student / lecturer / staff → customer) or *Deliver food* (driver).
@@ -150,6 +168,7 @@ until an admin verifies them in the dashboard under **Drivers → Awaiting verif
 |---|---|---|
 | Administrator | `admin@rupp.edu.kh` | Dashboard |
 | Store owner | `owner.cafe@rupp.edu.kh` (Campus Café), `owner.khmer@…`, `owner.noodle@…`, `owner.sandwich@…`, `owner.fresh@…` | Dashboard |
+| New Food Court owners | `owner.<brand>@rupp.edu.kh` — `mugiya-udon`, `potato-corner`, `day-one`, `chatime`, `mixue`, `agit-bunsik`, `louisa-coffee`, `snow-yogurt`, `wee-convenience`, `yangguofu-malatang` | Dashboard |
 | Driver (verified, online) | `driver1@rupp.edu.kh` · also `driver2@…` (verified) and `driver3@…` (awaiting verification) | Mobile app |
 | Student | `student@rupp.edu.kh` or ID `E20230001` · also `vannak.student@…`, `bopha.student@…`, `rithy.student@…` | Mobile app |
 | Lecturer / staff | `lecturer@rupp.edu.kh`, `staff@rupp.edu.kh` | Mobile app |

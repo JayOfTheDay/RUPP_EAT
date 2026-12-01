@@ -19,6 +19,7 @@ class DatabaseSeeder extends Seeder
             CategorySeeder::class,
             UserSeeder::class,
             StoreSeeder::class,
+            NewFoodCourtSeeder::class,
             AnnouncementSeeder::class,
             OrderHistorySeeder::class,
         ]);

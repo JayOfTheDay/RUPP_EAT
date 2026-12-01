@@ -29,7 +29,8 @@ class OrderHistorySeeder extends Seeder
         mt_srand(2026);
         $customers = User::whereHas('role', fn ($q) => $q->where('name', 'customer'))->get();
         $drivers = User::whereHas('driverProfile', fn ($q) => $q->where('verification_status', 'verified'))->get();
-        $stores = Store::with('products')->get();
+        // The New Food Court just opened, so it has no order history yet.
+        $stores = Store::with('products')->whereHas('building', fn ($q) => $q->where('code', '!=', 'FC'))->get();
         $classrooms = Classroom::with('floor.building.faculty')->where('type', 'classroom')->get();
         $fee = 0.50;
 

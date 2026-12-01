@@ -17,6 +17,7 @@ class AnnouncementSeeder extends Seeder
             ['Welcome to RUPP Eat!', 'Order from campus stores and get food delivered straight to your classroom, or skip the queue with self-pickup.', 'announcement', 'all', null, '1414235077428-338989a2e8c0'],
             ['Free delivery over $10', 'Orders of $10 or more get free classroom delivery anywhere on campus.', 'promotion', 'customers', null, '1504674900247-0877df9cc836'],
             ['Morning coffee deal', 'Campus Café: any coffee + Egg & Cheese Toast before 9 AM. Fuel up for your first class!', 'promotion', 'customers', 'campus-cafe', '1495474472287-4d71bcdd2085'],
+            ['New Food Court now open!', 'Mugiya Udon, Potato Corner, Day One, Chatime, Mixue, Agit Bunsik, Louisa Coffee, Snow Yogurt, Wee Convenience Store and Yangguofu Malatang — between Building C and the football field.', 'promotion', 'customers', null, '1558857563-b371033873b8'],
             ['Driver reminder', 'Please confirm pickup in the app before leaving the store, and use the classroom details to find the customer.', 'announcement', 'drivers', null, null],
         ];
 
