@@ -111,19 +111,20 @@ class NewFoodCourtSeeder extends Seeder
         ];
 
         // Layout in metres from the food court centre: x = along the road (east +), y = away from the road (north +).
+        // Every stall stays well inside the court footprint (40 m x 24 m, see rupp_campus_osm.json "FC").
         // Confirmed on site: Wee (right) and Mugiya Udon (left) side by side in the front row facing the road,
         // Louisa Coffee at the back. The other stalls' positions are estimates.
         $layout = [
-            'wee-convenience' => [8, -8, 'Front row, facing the road'],
-            'mugiya-udon' => [-5, -8, 'Front row, facing the road (next to Wee)'],
-            'yangguofu-malatang' => [-15, -8, 'Front row, west end'],
-            'potato-corner' => [-14, 0, 'Middle row'],
-            'day-one' => [-5, 0, 'Middle row'],
-            'chatime' => [4, 0, 'Middle row'],
-            'mixue' => [13, 0, 'Middle row'],
-            'agit-bunsik' => [-11, 8, 'Back row'],
-            'louisa-coffee' => [1, 8, 'Back row'],
-            'snow-yogurt' => [12, 8, 'Back row'],
+            'wee-convenience' => [7, -7, 'Front row, facing the road'],
+            'mugiya-udon' => [-2, -7, 'Front row, facing the road (next to Wee)'],
+            'yangguofu-malatang' => [-11, -7, 'Front row, west end'],
+            'potato-corner' => [-11, 0, 'Middle row'],
+            'day-one' => [-3.5, 0, 'Middle row'],
+            'chatime' => [3.5, 0, 'Middle row'],
+            'mixue' => [11, 0, 'Middle row'],
+            'agit-bunsik' => [-8.5, 7, 'Back row'],
+            'louisa-coffee' => [0, 7, 'Back row'],
+            'snow-yogurt' => [8.5, 7, 'Back row'],
         ];
         // Metres -> degrees, rotated ~8° to follow the campus grid (same as the court footprint)
         $angle = deg2rad(8);
