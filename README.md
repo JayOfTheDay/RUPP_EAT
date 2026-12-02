@@ -124,7 +124,7 @@ All maps are locked to the RUPP Campus I outline (camera bounds and zoom 16–20
 | Feature | Where |
 |---|---|
 | **3D campus map**: the official RUPP map with every store pinned by its logo and the New Food Court highlighted (pinch to zoom) | Home → map icon → "3D campus map" (default) |
-| **Campus food map**: every store pinned on its real building, tap to order | Home → map icon → "Street map" |
+| **Campus food map**: every store pinned at its stall in the New Food Court, tap to order | Home → map icon → "Street map" |
 | **Pick building on map**: choose the delivery building by tapping it | Checkout → "Pick your building on the campus map" |
 | **Live driver tracking**: store, your building and the driver's real GPS, refreshed every 5 s | Order screen while the order is active |
 | **Driver navigation**: my position, store, destination, route line and "Google Maps" turn-by-turn button | Driver → active delivery |
@@ -141,7 +141,7 @@ can edit under Campus locations.
 
 ## New Food Court
 
-Ten brand stores sit in the new shops area between Building C and the football field (the spot circled on the
+All RUPP Eat stores are here: ten brand stores in the new shops area between Building C and the football field (the spot circled on the
 official map; position fitted at 11.56973°N, 104.89105°E): **Mugiya Udon Noodle, Potato Corner, Day One (Milk Tea × Coffee),
 Chatime, Mixue, Agit Bunsik, Louisa Coffee, Snow Yogurt, Wee Convenience Store and Yangguofu Malatang**
 (`backend/database/seeders/NewFoodCourtSeeder.php`). Menus and prices are **sample data** for the demo.
@@ -167,15 +167,14 @@ until an admin verifies them in the dashboard under **Drivers → Awaiting verif
 | Role | Login | Where |
 |---|---|---|
 | Administrator | `admin@rupp.edu.kh` | Dashboard |
-| Store owner | `owner.cafe@rupp.edu.kh` (Campus Café), `owner.khmer@…`, `owner.noodle@…`, `owner.sandwich@…`, `owner.fresh@…` | Dashboard |
-| New Food Court owners | `owner.<brand>@rupp.edu.kh` — `mugiya-udon`, `potato-corner`, `day-one`, `chatime`, `mixue`, `agit-bunsik`, `louisa-coffee`, `snow-yogurt`, `wee-convenience`, `yangguofu-malatang` | Dashboard |
+| Store owner | `owner.louisa-coffee@rupp.edu.kh` (Louisa Coffee) · each store has `owner.<brand>@rupp.edu.kh` — `mugiya-udon`, `potato-corner`, `day-one`, `chatime`, `mixue`, `agit-bunsik`, `louisa-coffee`, `snow-yogurt`, `wee-convenience`, `yangguofu-malatang` | Dashboard |
 | Driver (verified, online) | `driver1@rupp.edu.kh` · also `driver2@…` (verified) and `driver3@…` (awaiting verification) | Mobile app |
 | Student | `student@rupp.edu.kh` or ID `E20230001` · also `vannak.student@…`, `bopha.student@…`, `rithy.student@…` | Mobile app |
 | Lecturer / staff | `lecturer@rupp.edu.kh`, `staff@rupp.edu.kh` | Mobile app |
 
-The seed includes 5 stores with 33 menu items pinned on real campus buildings, 17 real RUPP Campus I buildings
-(~330 rooms), 30 days of order history for charts, and live orders so each role has something to do:
-Campus Café has 2 new orders to accept, and driver1 has a delivery request waiting.
+The seed includes the 10 New Food Court stores (the only stores on RUPP Eat) with 47 menu items, 17 real RUPP Campus I
+buildings (~330 rooms), 30 days of order history for charts, and live orders so each role has something to do:
+Louisa Coffee has 2 new orders to accept, Mugiya Udon has one preparing, and driver1 has a delivery request waiting.
 
 ## Demo walkthrough (all four roles)
 

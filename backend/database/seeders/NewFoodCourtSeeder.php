@@ -6,13 +6,15 @@ use App\Models\Building;
 use App\Models\ProductCategory;
 use App\Models\Role;
 use App\Models\Store;
+use App\Models\StoreApplication;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
 
 /**
- * The New Food Court (between Building C and the football field) and its 10 brand stores.
+ * The New Food Court (between Building C and the football field) and its 10 brand stores:
+ * the only stores on RUPP Eat.
  *
  * Logos/banners: database/data/brands (see brands.json for each logo's source).
  * Real logos are brand trademarks used to identify the stores; replace the 4
@@ -177,5 +179,15 @@ class NewFoodCourtSeeder extends Seeder
             }
         }
 
+        // A pending application from a stall that wants to join the court (admin: Stores -> Applications).
+        StoreApplication::updateOrCreate(['applicant_email' => 'newstore@gmail.com'], [
+            'applicant_name' => 'Nhem Sokha',
+            'applicant_phone' => '097 444 5566',
+            'store_name' => 'Num Pang Corner',
+            'description' => 'Khmer baguette sandwiches (num pang) and sugarcane juice.',
+            'building_id' => $court->id,
+            'location_note' => 'New Food Court',
+            'status' => 'pending',
+        ]);
     }
 }

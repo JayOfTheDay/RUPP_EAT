@@ -29,8 +29,7 @@ class OrderHistorySeeder extends Seeder
         mt_srand(2026);
         $customers = User::whereHas('role', fn ($q) => $q->where('name', 'customer'))->get();
         $drivers = User::whereHas('driverProfile', fn ($q) => $q->where('verification_status', 'verified'))->get();
-        // The New Food Court just opened, so it has no order history yet.
-        $stores = Store::with('products')->whereHas('building', fn ($q) => $q->where('code', '!=', 'FC'))->get();
+        $stores = Store::with('products')->get(); // the New Food Court stores
         $classrooms = Classroom::with('floor.building.faculty')->where('type', 'classroom')->get();
         $fee = 0.50;
 
@@ -48,14 +47,14 @@ class OrderHistorySeeder extends Seeder
 
             // ---------- Live orders (today) ----------
             $student = $customers->firstWhere('email', 'student@rupp.edu.kh');
-            $cafe = $stores->firstWhere('slug', 'campus-cafe');
-            $khmer = $stores->firstWhere('slug', 'khmer-kitchen');
+            $coffee = $stores->firstWhere('slug', 'louisa-coffee');
+            $udon = $stores->firstWhere('slug', 'mugiya-udon');
             $now = now();
 
-            $this->makeOrder($customers[1], $cafe, $classrooms, $drivers, $fee, $now->copy()->subMinutes(3), 'pending', 'pickup');
-            $this->makeOrder($customers[2], $cafe, $classrooms, $drivers, $fee, $now->copy()->subMinutes(2), 'pending', 'delivery');
-            $this->makeOrder($customers[3], $khmer, $classrooms, $drivers, $fee, $now->copy()->subMinutes(12), 'preparing', 'delivery');
-            $this->makeOrder($student, $cafe, $classrooms, $drivers, $fee, $now->copy()->subMinutes(18), 'ready', 'delivery');
+            $this->makeOrder($customers[1], $coffee, $classrooms, $drivers, $fee, $now->copy()->subMinutes(3), 'pending', 'pickup');
+            $this->makeOrder($customers[2], $coffee, $classrooms, $drivers, $fee, $now->copy()->subMinutes(2), 'pending', 'delivery');
+            $this->makeOrder($customers[3], $udon, $classrooms, $drivers, $fee, $now->copy()->subMinutes(12), 'preparing', 'delivery');
+            $this->makeOrder($student, $coffee, $classrooms, $drivers, $fee, $now->copy()->subMinutes(18), 'ready', 'delivery');
         });
 
         $this->refreshRatings();

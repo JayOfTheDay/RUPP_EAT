@@ -19,17 +19,7 @@ class UserSeeder extends Seeder
             'role_id' => $role('admin'), 'name' => 'RUPP Eat Admin', 'phone' => '012 000 001', 'university_id' => 'ADMIN-001',
         ]);
 
-        // Store owners
-        $owners = [
-            ['owner.cafe@rupp.edu.kh', 'Sok Dara', '012 111 101'],
-            ['owner.khmer@rupp.edu.kh', 'Chan Sophea', '012 111 102'],
-            ['owner.noodle@rupp.edu.kh', 'Lim Vuthy', '012 111 103'],
-            ['owner.sandwich@rupp.edu.kh', 'Keo Sreyneang', '012 111 104'],
-            ['owner.fresh@rupp.edu.kh', 'Heng Rotha', '012 111 105'],
-        ];
-        foreach ($owners as [$email, $name, $phone]) {
-            $this->user($email, ['role_id' => $role('store_owner'), 'name' => $name, 'phone' => $phone]);
-        }
+        // Store owners are created with their stores in NewFoodCourtSeeder (owner.<store-slug>@rupp.edu.kh).
 
         // Drivers: two verified, one waiting for admin verification
         $drivers = [
