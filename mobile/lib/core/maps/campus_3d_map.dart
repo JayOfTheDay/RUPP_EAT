@@ -172,19 +172,25 @@ class _Campus3DMapState extends State<Campus3DMap> with SingleTickerProviderStat
     });
   }
 
-  /// Stalls in the highlighted food court are only metres apart, so on the drawing
-  /// they are laid out in a ring around its centre (spacing follows the zoom level).
+  /// Stalls in the highlighted food court are only metres apart, so their real layout
+  /// (front row on the road, back row behind) is spread out around the court centre
+  /// just enough that the logos don't overlap at the current zoom.
   List<Widget> _pins(Map3dCalibration cal, CampusBuilding? court, Offset? courtPx, double pin) {
     final inCourt = court == null ? <MapStore>[] : widget.campus.stores.where((s) => s.building == court.name).toList();
     final others = widget.campus.stores.where((s) => !inCourt.contains(s));
     final widgets = <Widget>[for (final s in others) _storePin(cal.toImage(s.position), s, pin)];
     if (courtPx != null && inCourt.isNotEmpty) {
-      final n = inCourt.length;
-      final radius = math.max(62.0, n * pin * 1.2 / (2 * math.pi));
-      for (var i = 0; i < n; i++) {
-        final a = -math.pi / 2 + 2 * math.pi * i / n;
-        // +pin/2 so the ring is centred on the food court (pins anchor at their bottom)
-        widgets.add(_storePin(courtPx + Offset(math.cos(a) * radius, math.sin(a) * radius * 0.8 + pin / 2), inCourt[i], pin));
+      final offsets = [for (final s in inCourt) cal.toImage(s.position) - courtPx];
+      var minGap = double.infinity;
+      for (var i = 0; i < offsets.length; i++) {
+        for (var j = i + 1; j < offsets.length; j++) {
+          minGap = math.min(minGap, (offsets[i] - offsets[j]).distance);
+        }
+      }
+      final spread = minGap.isFinite && minGap > 0 ? math.max(1.0, pin * 1.15 / minGap) : 1.0;
+      for (var i = 0; i < inCourt.length; i++) {
+        // +pin/2: pins anchor at their bottom, so this keeps the group centred on the court
+        widgets.add(_storePin(courtPx + offsets[i] * spread + Offset(0, pin / 2), inCourt[i], pin));
       }
     }
     return widgets;

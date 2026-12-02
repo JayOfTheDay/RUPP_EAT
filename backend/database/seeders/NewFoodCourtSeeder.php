@@ -110,10 +110,33 @@ class NewFoodCourtSeeder extends Seeder
             ]],
         ];
 
-        // Pins in a 3 x 3 grid inside the food court footprint
-        $offsets = [[-0.00006, -0.00010], [-0.00006, 0], [-0.00006, 0.00010], [0, -0.00010], [0, 0], [0, 0.00010], [0.00006, -0.00010], [0.00006, 0], [0.00006, 0.00010], [0.00010, 0.00005]];
+        // Layout in metres from the food court centre: x = along the road (east +), y = away from the road (north +).
+        // Confirmed on site: Wee (right) and Mugiya Udon (left) side by side in the front row facing the road,
+        // Louisa Coffee at the back. The other stalls' positions are estimates.
+        $layout = [
+            'wee-convenience' => [8, -8, 'Front row, facing the road'],
+            'mugiya-udon' => [-5, -8, 'Front row, facing the road (next to Wee)'],
+            'yangguofu-malatang' => [-15, -8, 'Front row, west end'],
+            'potato-corner' => [-14, 0, 'Middle row'],
+            'day-one' => [-5, 0, 'Middle row'],
+            'chatime' => [4, 0, 'Middle row'],
+            'mixue' => [13, 0, 'Middle row'],
+            'agit-bunsik' => [-11, 8, 'Back row'],
+            'louisa-coffee' => [1, 8, 'Back row'],
+            'snow-yogurt' => [12, 8, 'Back row'],
+        ];
+        // Metres -> degrees, rotated ~8° to follow the campus grid (same as the court footprint)
+        $angle = deg2rad(8);
+        $offset = function (float $x, float $y) use ($angle): array {
+            $rx = $x * cos($angle) - $y * sin($angle);
+            $ry = $x * sin($angle) + $y * cos($angle);
+
+            return [$ry / 110600, $rx / 109000];
+        };
 
         foreach ($stores as $i => [$slug, $name, $description, $open, $close, $menu]) {
+            [$x, $y, $row] = $layout[$slug];
+            [$dLat, $dLng] = $offset($x, $y);
             $owner = User::updateOrCreate(['email' => "owner.$slug@rupp.edu.kh"], [
                 'role_id' => $ownerRole,
                 'name' => "$name Manager",
@@ -128,9 +151,9 @@ class NewFoodCourtSeeder extends Seeder
                 'building_id' => $court->id,
                 'name' => $name,
                 'description' => $description,
-                'location_note' => 'Stall '.($i + 1),
-                'latitude' => $court->latitude + $offsets[$i][0],
-                'longitude' => $court->longitude + $offsets[$i][1],
+                'location_note' => $row,
+                'latitude' => round($court->latitude + $dLat, 7),
+                'longitude' => round($court->longitude + $dLng, 7),
                 'phone' => sprintf('012 888 %03d', 101 + $i),
                 'opening_time' => $open,
                 'closing_time' => $close,
