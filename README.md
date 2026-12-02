@@ -144,7 +144,9 @@ can edit under Campus locations.
 All RUPP Eat stores are here: ten brand stores in the new shops area between Building C and the football field (the spot circled on the
 official map; position fitted at 11.56973°N, 104.89105°E): **Mugiya Udon Noodle, Potato Corner, Day One (Milk Tea × Coffee),
 Chatime, Mixue, Agit Bunsik, Louisa Coffee, Snow Yogurt, Wee Convenience Store and Yangguofu Malatang**
-(`backend/database/seeders/NewFoodCourtSeeder.php`). Menus and prices are **sample data** for the demo.
+(`backend/database/seeders/NewFoodCourtSeeder.php`). Menus use the stores' **real item names and prices**, taken from
+their foodpanda listings and Facebook pages in Dec 2026 (the seeder lists the source for each store). Campus stall prices
+can differ slightly from the delivery apps. Agit Bunsik and Wee publish no price list, so their prices are estimates.
 
 **Logos** (`backend/database/data/brands`, sources in `brands.json`): Potato Corner, Mixue and Louisa Coffee come from their
 Wikipedia infoboxes (non-free, fair use), Chatime from its website icon, Snow Yogurt from its foodpanda Cambodia listing.
@@ -172,7 +174,7 @@ until an admin verifies them in the dashboard under **Drivers → Awaiting verif
 | Student | `student@rupp.edu.kh` or ID `E20230001` · also `vannak.student@…`, `bopha.student@…`, `rithy.student@…` | Mobile app |
 | Lecturer / staff | `lecturer@rupp.edu.kh`, `staff@rupp.edu.kh` | Mobile app |
 
-The seed includes the 10 New Food Court stores (the only stores on RUPP Eat) with 47 menu items, 17 real RUPP Campus I
+The seed includes the 10 New Food Court stores (the only stores on RUPP Eat) with 228 menu items, 17 real RUPP Campus I
 buildings (~330 rooms), 30 days of order history for charts, and live orders so each role has something to do:
 Louisa Coffee has 2 new orders to accept, Mugiya Udon has one preparing, and driver1 has a delivery request waiting.
 
