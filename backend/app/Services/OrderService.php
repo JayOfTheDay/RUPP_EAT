@@ -25,6 +25,7 @@ class OrderService
     public function __construct(
         private PricingService $pricing,
         private NotificationService $notifications,
+        private PaymentService $payments,
     ) {}
 
     /**
@@ -54,9 +55,12 @@ class OrderService
         }
 
         $order->load('store');
-        $this->notifications->newOrderForStore($order);
+        // KHQR / card orders reach the store only once the payment is confirmed (PaymentService::markPaid).
+        if (! $payment->isOnline()) {
+            $this->notifications->newOrderForStore($order);
+        }
         ActivityLogger::log('order.created', "Order {$order->order_number} placed", $order, ['total' => $order->total]);
-        event(new OrderStatusChanged($order, null, OrderStatus::Pending->value));
+        event(new OrderStatusChanged($order, null, $order->status->value));
 
         return [$order, true];
     }
@@ -118,7 +122,7 @@ class OrderService
             'fulfillment_method' => $method,
             'payment_method' => $payment,
             'payment_status' => PaymentStatus::Unpaid,
-            'status' => OrderStatus::Pending,
+            'status' => $payment->isOnline() ? OrderStatus::AwaitingPayment : OrderStatus::Pending,
             'subtotal' => $subtotal,
             'delivery_fee' => $fee,
             'total' => round($subtotal + $fee, 2),
@@ -144,21 +148,24 @@ class OrderService
             }
         }
 
-        $order->payments()->create([
-            'method' => $payment,
-            'amount' => $order->total,
-            'status' => PaymentStatus::Pending,
-            'provider' => $payment->isCash() ? 'cash' : 'bakong',
-        ]);
+        // Cash is recorded now and confirmed at hand-over; online payment sessions are opened by PaymentService::start().
+        if ($payment->isCash()) {
+            $order->payments()->create([
+                'method' => $payment,
+                'amount' => $order->total,
+                'status' => PaymentStatus::Pending,
+                'provider' => 'cash',
+            ]);
+        }
 
         if ($method === FulfillmentMethod::Delivery) {
             $order->delivery()->create(['status' => DeliveryStatus::Pending]);
         }
 
         $order->statusLogs()->create([
-            'to_status' => OrderStatus::Pending->value,
+            'to_status' => $order->status->value,
             'changed_by' => $customer->id,
-            'note' => 'Order placed',
+            'note' => $payment->isOnline() ? 'Order placed, waiting for '.$payment->label().' payment' : 'Order placed',
         ]);
 
         $cart->items()->delete();
@@ -172,11 +179,9 @@ class OrderService
         if ($method === FulfillmentMethod::Delivery && ! SystemSetting::get('delivery_enabled', true)) {
             throw ValidationException::withMessages(['fulfillment_method' => 'Classroom delivery is temporarily unavailable. Please choose pickup.']);
         }
-        if ($payment === PaymentMethod::Khqr) {
-            // Real Bakong/KHQR verification is not configured. Never fake a successful payment.
-            if (! config('services.khqr.enabled')) {
-                throw ValidationException::withMessages(['payment_method' => 'Bakong KHQR payment is coming soon. Please pay with cash.']);
-            }
+        if ($payment->isOnline() && ! $this->payments->gateway()) {
+            // No provider configured: never accept an online order we cannot really charge.
+            throw ValidationException::withMessages(['payment_method' => $payment->label().' payment is not available right now. Please pay with cash.']);
         }
         if ($payment === PaymentMethod::CashOnDelivery && $method !== FulfillmentMethod::Delivery) {
             throw ValidationException::withMessages(['payment_method' => 'Cash on delivery is only for delivery orders.']);

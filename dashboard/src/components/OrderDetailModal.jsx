@@ -28,7 +28,7 @@ export default function OrderDetailModal({ orderId, onClose, actions }) {
             <div className="flex flex-wrap items-center gap-2">
               <StatusBadge status={order.status} label={order.status_label} />
               <StatusBadge status={order.fulfillment_method === 'delivery' ? 'assigned' : 'ready'} label={order.fulfillment_method === 'delivery' ? 'Classroom delivery' : 'Self-pickup'} />
-              <StatusBadge status={order.payment_status} label={`${order.payment_method_label} · ${order.payment_status}`} />
+              <StatusBadge status={order.payment_status} label={`${order.payment_method_label}${order.is_test_payment ? ' (TEST)' : ''} · ${order.payment_status_label || order.payment_status}`} />
             </div>
 
             <div className="rounded-xl border border-line">
@@ -51,6 +51,12 @@ export default function OrderDetailModal({ orderId, onClose, actions }) {
 
             {order.customer_note && <div className="rounded-xl bg-accent-50 px-4 py-3 text-sm"><b>Customer note:</b> {order.customer_note}</div>}
             {order.cancel_reason && <div className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700"><b>Reason:</b> {order.cancel_reason}</div>}
+            {order.payment_status === 'refund_pending' && (
+              <div className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">
+                <b>Refund due:</b> the customer paid {money(order.total)} by {order.payment_method_label} but the order was cancelled.
+                Refund it in the ABA PayWay merchant portal, then press <b>Mark refunded</b>.
+              </div>
+            )}
           </div>
 
           <div className="space-y-4 md:col-span-2">

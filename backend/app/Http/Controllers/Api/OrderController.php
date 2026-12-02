@@ -36,10 +36,12 @@ class OrderController extends Controller
     {
         $user = $request->user();
 
-        $query = Order::query()->with(['store.building', 'items.product', 'customer', 'driver', 'delivery']);
+        $query = Order::query()->with(['store.building', 'items.product', 'customer', 'driver', 'delivery', 'payments']);
         match (true) {
             $user->isAdmin() => null,
-            $user->hasRole(RoleName::StoreOwner) => $query->whereIn('store_id', $user->managedStoreIds()),
+            // Stores never see an order before it is paid (KHQR / card) or placed (cash).
+            $user->hasRole(RoleName::StoreOwner) => $query->whereIn('store_id', $user->managedStoreIds())
+                ->where('status', '!=', OrderStatus::AwaitingPayment->value),
             $user->hasRole(RoleName::Driver) => $query->where('driver_id', $user->id),
             default => $query->where('customer_id', $user->id),
         };
@@ -54,7 +56,7 @@ class OrderController extends Controller
         $this->authorize('view', $order);
 
         return $this->ok(new OrderResource($order->load([
-            'items.product', 'store.building', 'customer', 'driver', 'delivery', 'statusLogs', 'reviews',
+            'items.product', 'store.building', 'customer', 'driver', 'delivery', 'statusLogs', 'reviews', 'payments',
         ])));
     }
 
@@ -70,7 +72,9 @@ class OrderController extends Controller
         $resource = new OrderResource($order->load(['items.product', 'store.building', 'delivery', 'statusLogs']));
 
         return $created
-            ? $this->created($resource, 'Order placed! Waiting for the store to confirm.')
+            ? $this->created($resource, $order->status === OrderStatus::AwaitingPayment
+                ? 'Order placed! Complete the payment to send it to the store.'
+                : 'Order placed! Waiting for the store to confirm.')
             : $this->ok($resource, 'This order was already placed.');
     }
 
@@ -135,7 +139,7 @@ class OrderController extends Controller
         return $query
             ->when($request->status, function ($q, $status) {
                 return match ($status) {
-                    'active' => $q->whereIn('status', array_map(fn ($s) => $s->value, OrderStatus::active())),
+                    'active' => $q->whereIn('status', [OrderStatus::AwaitingPayment->value, ...array_map(fn ($s) => $s->value, OrderStatus::active())]),
                     'completed' => $q->whereIn('status', ['delivered', 'picked_up']),
                     'cancelled' => $q->whereIn('status', ['cancelled', 'rejected']),
                     default => $q->whereIn('status', explode(',', $status)),
@@ -145,6 +149,7 @@ class OrderController extends Controller
             ->when($request->customer_id, fn ($q, $id) => $q->where('customer_id', $id))
             ->when($request->driver_id, fn ($q, $id) => $q->where('driver_id', $id))
             ->when($request->fulfillment_method, fn ($q, $m) => $q->where('fulfillment_method', $m))
+            ->when($request->payment_status, fn ($q, $p) => $q->whereIn('payment_status', $p === 'unpaid' ? ['unpaid', 'pending'] : [$p]))
             ->when($request->date_from, fn ($q, $d) => $q->whereDate('created_at', '>=', $d))
             ->when($request->date_to, fn ($q, $d) => $q->whereDate('created_at', '<=', $d))
             ->when($request->search, fn ($q, $s) => $q->where(fn ($w) => $w

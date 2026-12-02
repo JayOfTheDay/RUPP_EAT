@@ -41,11 +41,4 @@ return [
         'credentials' => env('FCM_CREDENTIALS_PATH') ? base_path(env('FCM_CREDENTIALS_PATH')) : null,
     ],
 
-    // Bakong KHQR. Disabled until a real merchant account + verification is integrated.
-    'khqr' => [
-        'enabled' => (bool) env('KHQR_ENABLED', false),
-        'token' => env('KHQR_BAKONG_TOKEN'),
-        'merchant_id' => env('KHQR_MERCHANT_ID'),
-    ],
-
 ];

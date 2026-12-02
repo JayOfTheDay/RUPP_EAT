@@ -1,5 +1,6 @@
 import '../../../core/network/api_client.dart';
 import '../models/order.dart';
+import '../models/payment.dart';
 
 class OrderRepository {
   OrderRepository(this._api);
@@ -15,6 +16,20 @@ class OrderRepository {
     final res = await _api.post('/orders', data: body, headers: {'Idempotency-Key': idempotencyKey});
     return Order.fromJson((res['data'] as Map).cast());
   }
+
+  /// Opens (or reuses) the KHQR code / card checkout for an order waiting for payment.
+  Future<PaymentSession> startPayment(String orderId) async =>
+      PaymentSession.fromJson(((await _api.post('/orders/$orderId/payment'))['data'] as Map).cast());
+
+  /// Latest payment status (the server checks with the provider). Null if no session was opened yet.
+  Future<PaymentSession?> payment(String orderId) async {
+    final data = (await _api.get('/orders/$orderId/payment'))['data'];
+    return data is Map ? PaymentSession.fromJson(data.cast()) : null;
+  }
+
+  /// TEST mode only: approve or decline the simulated payment.
+  Future<PaymentSession> simulatePayment(String orderId, bool approve) async => PaymentSession.fromJson(
+      ((await _api.post('/orders/$orderId/payment/simulate', data: {'result': approve ? 'paid' : 'failed'}))['data'] as Map).cast());
 
   Future<Order> cancel(String id, String reason) async =>
       Order.fromJson(((await _api.patch('/orders/$id/status', data: {'status': 'cancelled', 'reason': reason}))['data'] as Map).cast());

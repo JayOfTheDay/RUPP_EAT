@@ -15,6 +15,7 @@ use App\Models\Product;
 use App\Models\ProductCategory;
 use App\Models\Store;
 use App\Models\SystemSetting;
+use App\Services\PaymentService;
 use App\Support\Media;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -50,7 +51,7 @@ class CatalogController extends Controller
             ->sortBy(fn ($p) => $recentIds->search($p->id))->values();
 
         $active = Order::where('customer_id', $user->id)
-            ->whereIn('status', ['pending', 'accepted', 'preparing', 'ready', 'driver_assigned', 'on_the_way'])
+            ->whereIn('status', ['awaiting_payment', 'pending', 'accepted', 'preparing', 'ready', 'driver_assigned', 'on_the_way'])
             ->with('store')->latest()->limit(3)->get();
 
         return $this->ok([
@@ -116,7 +117,8 @@ class CatalogController extends Controller
             'free_delivery_threshold' => (float) SystemSetting::get('free_delivery_threshold', 0),
             'min_order_amount' => (float) SystemSetting::get('min_order_amount', 0),
             'delivery_enabled' => (bool) SystemSetting::get('delivery_enabled', true),
-            'khqr_enabled' => (bool) config('services.khqr.enabled'),
+            'payments' => $payments = app(PaymentService::class)->availability(),
+            'khqr_enabled' => $payments['khqr'], // older app builds
             'support_phone' => SystemSetting::get('support_phone'),
             'support_email' => SystemSetting::get('support_email'),
             'currency' => 'USD',

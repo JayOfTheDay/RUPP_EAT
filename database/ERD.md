@@ -94,8 +94,8 @@ erDiagram
         uuid store_id FK
         uuid driver_id FK "nullable"
         string fulfillment_method "delivery|pickup"
-        string payment_method "cash_on_delivery|cash_on_pickup|khqr"
-        string payment_status
+        string payment_method "cash_on_delivery|cash_on_pickup|khqr|card"
+        string payment_status "unpaid|pending|paid|refund_pending|refunded"
         string status
         decimal subtotal
         decimal delivery_fee
@@ -115,9 +115,12 @@ erDiagram
         uuid id PK
         uuid order_id FK
         string method
+        string provider "cash|payway|test"
         decimal amount
-        string status "pending|paid|cancelled|refunded"
-        string provider_reference "UK with provider"
+        string status "pending|paid|failed|cancelled|refund_pending|refunded"
+        string provider_reference "UK with provider (PayWay tran_id)"
+        timestamp expires_at
+        timestamp checked_at
     }
 ```
 
@@ -134,13 +137,16 @@ erDiagram
 | `reviews` | partial unique indexes (store review / product review per order), `CHECK rating 1–5` | One review per order |
 | `favorites`, `store_staff`, `cart_items` | composite unique keys | No duplicates |
 | `floors` / `classrooms` | `UNIQUE(building_id, number)` / `UNIQUE(floor_id, name)` | Clean campus hierarchy |
-| `payments` | `UNIQUE(provider, provider_reference)` | A KHQR transaction can only pay one order |
+| `payments` | `UNIQUE(provider, provider_reference)` | A PayWay transaction can only pay one order |
 
 ## Order state machine
 
 ```mermaid
 stateDiagram-v2
-    [*] --> pending : customer places order
+    [*] --> pending : customer places order (cash)
+    [*] --> awaiting_payment : customer places order (KHQR / card)
+    awaiting_payment --> pending : PayWay confirms payment
+    awaiting_payment --> cancelled : customer cancels / unpaid after 30 min
     pending --> accepted : store accepts
     pending --> rejected : store rejects
     pending --> cancelled : customer cancels
@@ -157,5 +163,6 @@ stateDiagram-v2
 ```
 
 Side effects handled in one DB transaction by `OrderWorkflowService`: timestamps, stock return on
-cancel/reject, payment status (cash is marked **paid only when handed over**), `sold_count`,
+cancel/reject, payment status (cash is marked **paid only when handed over**; a paid KHQR/card order that is
+cancelled or rejected becomes `refund_pending` until an admin marks it refunded), `sold_count`,
 delivery record, status log, then notifications + broadcast event after commit.

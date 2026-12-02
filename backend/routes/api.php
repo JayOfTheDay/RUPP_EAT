@@ -12,6 +12,7 @@ use App\Http\Controllers\Api\CustomerController;
 use App\Http\Controllers\Api\Driver\DriverController;
 use App\Http\Controllers\Api\MapController;
 use App\Http\Controllers\Api\OrderController;
+use App\Http\Controllers\Api\PaymentController;
 use App\Http\Controllers\Api\ProductController;
 use App\Http\Controllers\Api\StoreController;
 use App\Http\Controllers\Api\StoreOwner\StoreDashboardController;
@@ -37,6 +38,8 @@ Route::middleware('throttle:10,1')->group(function () {
 Route::get('settings/public', [CatalogController::class, 'publicSettings']);
 Route::get('campus/locations', [CatalogController::class, 'campus']);
 Route::get('campus/map', [MapController::class, 'campus']);
+// ABA PayWay push after a payment (the body only triggers a verified status check)
+Route::post('payments/payway/callback', [PaymentController::class, 'paywayCallback'])->middleware('throttle:120,1');
 
 // ---------- Any signed-in, active user ----------
 Route::middleware(['auth:sanctum', 'role'])->group(function () {
@@ -83,6 +86,9 @@ Route::middleware(['auth:sanctum', 'role'])->group(function () {
 
         Route::post('orders', [OrderController::class, 'store'])->middleware('throttle:10,1');
         Route::post('orders/{order}/reorder', [OrderController::class, 'reorder']);
+        Route::post('orders/{order}/payment', [PaymentController::class, 'start'])->middleware('throttle:20,1');
+        Route::get('orders/{order}/payment', [PaymentController::class, 'show']);
+        Route::post('orders/{order}/payment/simulate', [PaymentController::class, 'simulate'])->middleware('throttle:20,1');
         Route::post('orders/{order}/reviews', [CustomerController::class, 'review']);
 
         Route::get('favorites', [CustomerController::class, 'favorites']);
@@ -148,6 +154,7 @@ Route::middleware(['auth:sanctum', 'role'])->group(function () {
             Route::post('store-applications/{application}/reject', [AdminStoreController::class, 'reject']);
 
             Route::get('orders', [OrderController::class, 'index']);
+            Route::post('orders/{order}/refunded', [PaymentController::class, 'markRefunded']);
 
             Route::get('campus', [AdminCampusController::class, 'tree']);
             Route::post('faculties', [AdminCampusController::class, 'storeFaculty']);

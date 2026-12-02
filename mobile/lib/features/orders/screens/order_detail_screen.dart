@@ -15,6 +15,7 @@ import '../../profile/screens/support_screen.dart';
 import '../data/order_repository.dart';
 import '../models/order.dart';
 import '../widgets/order_tracking_map.dart';
+import '../../checkout/screens/payment_screen.dart';
 import 'review_screen.dart';
 
 /// Live order tracking. Refreshes every few seconds while the order is active.
@@ -115,7 +116,16 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                   child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 32), children: [
                     _statusHeader(o),
                     const SizedBox(height: 12),
-                    if (o.isActive) ...[
+                    if (o.needsPayment) ...[
+                      GradientButton(
+                        label: 'Pay now',
+                        trailing: money(o.total),
+                        icon: o.paymentMethod == 'card' ? Icons.credit_card_rounded : Icons.qr_code_2_rounded,
+                        onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => PaymentScreen(order: o))).then((_) => _load()),
+                      ),
+                      const SizedBox(height: 12),
+                    ],
+                    if (o.isActive && !o.needsPayment) ...[
                       OrderTrackingMap(orderId: o.id, active: o.isDelivery),
                       const SizedBox(height: 12),
                     ],
@@ -158,6 +168,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
   Widget _statusHeader(Order o) {
     final style = StatusStyle.of(o.status);
     final subtitle = switch (o.status) {
+      'awaiting_payment' => 'Pay by ${o.paymentMethodLabel} to send this order to ${o.storeName}.',
       'pending' => 'Waiting for ${o.storeName} to confirm your order.',
       'accepted' => '${o.storeName} accepted your order.',
       'preparing' => 'Your food is being prepared.',
@@ -329,10 +340,16 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
               ),
             const Divider(height: 22),
             _line('Subtotal', money(o.subtotal)),
-            _line('Delivery fee', o.deliveryFee == 0 ? 'Free' : money(o.deliveryFee)),
+            _line(o.isDelivery ? 'Delivery fee' : 'Pickup', o.deliveryFee == 0 ? 'Free' : money(o.deliveryFee)),
             _line('Total', money(o.total), bold: true),
             const SizedBox(height: 6),
-            _line('Payment', '${o.paymentMethodLabel} · ${o.paymentStatus == 'paid' ? 'Paid' : o.paymentStatus == 'cancelled' ? 'Cancelled' : 'Pay on receipt'}'),
+            _line('Payment', '${o.paymentMethodLabel}${o.isTestPayment ? ' (TEST)' : ''} · ${o.paymentStatusLabel.isNotEmpty ? o.paymentStatusLabel : o.paymentStatus}'),
+            if (o.paymentStatus == 'refund_pending')
+              const Padding(
+                padding: EdgeInsets.only(top: 6),
+                child: Text('This order was cancelled after you paid. RUPP Eat will refund the money to your account.',
+                    style: TextStyle(color: AppColors.textMuted, fontSize: 12.5)),
+              ),
           ]),
         ),
       );

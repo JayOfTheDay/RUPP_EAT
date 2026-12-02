@@ -10,7 +10,7 @@ import { dateTime, money } from '../../utils/format'
 export default function AdminOrders() {
   const [page, setPage] = useState(1)
   const [tab, setTab] = useState('')
-  const [filters, setFilters] = useState({ search: '', store_id: '', driver_id: '', fulfillment_method: '', date_from: '', date_to: '' })
+  const [filters, setFilters] = useState({ search: '', store_id: '', driver_id: '', fulfillment_method: '', payment_status: '', date_from: '', date_to: '' })
   const q = useDebounced(filters.search)
   const { data: stores } = useApi('/admin/stores', { per_page: 100 })
   const { data: drivers } = useApi('/admin/users', { role: 'driver', per_page: 100 })
@@ -25,13 +25,20 @@ export default function AdminOrders() {
         <Tabs value={tab} onChange={(v) => { setTab(v); setPage(1) }} tabs={[{ value: '', label: 'All' }, { value: 'active', label: 'Active / ongoing' }, { value: 'completed', label: 'Completed' }, { value: 'cancelled', label: 'Cancelled' }]} />
       </div>
       <div className="card overflow-hidden">
-        <div className="grid gap-3 border-b border-line p-4 md:grid-cols-3 xl:grid-cols-6">
+        <div className="grid gap-3 border-b border-line p-4 md:grid-cols-3 xl:grid-cols-7">
           <div className="xl:col-span-2"><SearchInput value={filters.search} onChange={(v) => { setFilters({ ...filters, search: v }); setPage(1) }} placeholder="Order #, customer, student ID" /></div>
           <select className="input" value={filters.store_id} onChange={set('store_id')}>
             <option value="">All stores</option>{stores?.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
           </select>
           <select className="input" value={filters.driver_id} onChange={set('driver_id')}>
             <option value="">All drivers</option>{drivers?.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+          </select>
+          <select className="input" value={filters.payment_status} onChange={set('payment_status')} aria-label="Payment">
+            <option value="">All payments</option>
+            <option value="paid">Paid</option>
+            <option value="unpaid">Unpaid / cash due</option>
+            <option value="refund_pending">Refund due</option>
+            <option value="refunded">Refunded</option>
           </select>
           <input type="date" className="input" value={filters.date_from} onChange={set('date_from')} aria-label="From" />
           <input type="date" className="input" value={filters.date_to} onChange={set('date_to')} aria-label="To" />
@@ -50,6 +57,7 @@ export default function AdminOrders() {
               { key: 'type', label: 'Fulfillment', render: (o) => (o.fulfillment_method === 'delivery' ? <span className="text-xs">Delivery → {o.delivery_location?.building_code} {o.delivery_location?.room}</span> : <span className="text-xs">Pickup</span>) },
               { key: 'driver', label: 'Driver', render: (o) => o.driver?.name || <span className="text-muted">—</span> },
               { key: 'total', label: 'Total', render: (o) => money(o.total) },
+              { key: 'payment', label: 'Payment', render: (o) => <StatusBadge status={o.payment_status} label={`${o.payment_method_label}${o.is_test_payment ? ' (TEST)' : ''} · ${o.payment_status_label}`} /> },
               { key: 'status', label: 'Status', render: (o) => <StatusBadge status={o.status} label={o.status_label} /> },
             ]}
           />

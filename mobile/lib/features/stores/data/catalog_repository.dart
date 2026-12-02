@@ -26,7 +26,10 @@ class PublicSettings {
   double get deliveryFee => (raw['delivery_fee'] as num?)?.toDouble() ?? 0;
   double get freeDeliveryThreshold => (raw['free_delivery_threshold'] as num?)?.toDouble() ?? 0;
   bool get deliveryEnabled => raw['delivery_enabled'] != false;
-  bool get khqrEnabled => raw['khqr_enabled'] == true;
+  Map<String, dynamic> get _payments => (raw['payments'] as Map?)?.cast<String, dynamic>() ?? const {};
+  bool get khqrAvailable => _payments['khqr'] == true;
+  bool get cardAvailable => _payments['card'] == true;
+  bool get paymentTestMode => _payments['test_mode'] == true;
   String? get supportPhone => raw['support_phone'];
   String? get supportEmail => raw['support_email'];
 }

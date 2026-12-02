@@ -35,6 +35,8 @@ class StatusStyle {
 
   static StatusStyle of(String status) {
     switch (status) {
+      case 'awaiting_payment':
+        return const StatusStyle(AppColors.accent, Icons.qr_code_2_rounded);
       case 'pending':
         return const StatusStyle(Color(0xFFB7791F), Icons.hourglass_top_rounded);
       case 'accepted':

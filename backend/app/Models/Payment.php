@@ -14,7 +14,7 @@ class Payment extends Model
 
     protected $fillable = [
         'order_id', 'method', 'amount', 'currency', 'status', 'provider', 'provider_reference',
-        'collected_by', 'paid_at', 'meta',
+        'collected_by', 'paid_at', 'expires_at', 'checked_at', 'meta',
     ];
 
     protected function casts(): array
@@ -24,6 +24,8 @@ class Payment extends Model
             'status' => PaymentStatus::class,
             'amount' => 'decimal:2',
             'paid_at' => 'datetime',
+            'expires_at' => 'datetime',
+            'checked_at' => 'datetime',
             'meta' => 'array',
         ];
     }

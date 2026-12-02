@@ -14,7 +14,7 @@ class PlaceOrderRequest extends FormRequest
     {
         return [
             'fulfillment_method' => ['required', 'in:delivery,pickup'],
-            'payment_method' => ['required', 'in:cash_on_delivery,cash_on_pickup,khqr'],
+            'payment_method' => ['required', 'in:cash_on_delivery,cash_on_pickup,khqr,card'],
             'classroom_id' => ['required_if:fulfillment_method,delivery', 'nullable', 'uuid', 'exists:classrooms,id'],
             'delivery_instructions' => ['nullable', 'string', 'max:300'],
             'customer_note' => ['nullable', 'string', 'max:300'],

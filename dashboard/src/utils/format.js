@@ -20,6 +20,7 @@ export function timeAgo(v) {
 }
 
 export const STATUS = {
+  awaiting_payment: { label: 'Waiting for payment', tone: 'gray' },
   pending: { label: 'Pending', tone: 'amber' },
   accepted: { label: 'Accepted', tone: 'blue' },
   preparing: { label: 'Preparing', tone: 'violet' },
@@ -42,6 +43,9 @@ export const STATUS = {
   resolved: { label: 'Resolved', tone: 'green' },
   paid: { label: 'Paid', tone: 'green' },
   unpaid: { label: 'Unpaid', tone: 'gray' },
+  failed: { label: 'Payment failed', tone: 'red' },
+  refund_pending: { label: 'Refund due', tone: 'red' },
+  refunded: { label: 'Refunded', tone: 'gray' },
 }
 
 export const statusLabel = (s) => STATUS[s]?.label || (s ? s.replaceAll('_', ' ') : '—')

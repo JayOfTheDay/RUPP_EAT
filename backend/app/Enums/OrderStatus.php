@@ -4,6 +4,7 @@ namespace App\Enums;
 
 enum OrderStatus: string
 {
+    case AwaitingPayment = 'awaiting_payment'; // KHQR / card order not paid yet; stores do not see it
     case Pending = 'pending';
     case Accepted = 'accepted';
     case Preparing = 'preparing';
@@ -39,6 +40,7 @@ enum OrderStatus: string
     public function label(): string
     {
         return match ($this) {
+            self::AwaitingPayment => 'Waiting for payment',
             self::Pending => 'Pending confirmation',
             self::Accepted => 'Accepted',
             self::Preparing => 'Preparing',

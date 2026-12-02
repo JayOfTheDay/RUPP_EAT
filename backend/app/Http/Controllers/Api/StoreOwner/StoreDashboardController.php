@@ -30,7 +30,7 @@ class StoreDashboardController extends Controller
     {
         $storeIds = $this->scope($request);
         $today = [CarbonImmutable::today(), CarbonImmutable::now()->endOfDay()];
-        $orders = fn () => Order::whereIn('store_id', $storeIds);
+        $orders = fn () => Order::whereIn('store_id', $storeIds)->where('status', '!=', 'awaiting_payment');
 
         $todaySummary = $this->reports->summary($storeIds, ...$today);
         [$weekFrom, $weekTo] = [CarbonImmutable::today()->subDays(6), CarbonImmutable::now()->endOfDay()];

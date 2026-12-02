@@ -63,6 +63,13 @@ class NotificationService
             ['order_id' => $order->id, 'order_number' => $order->order_number, 'status' => $order->status->value]);
     }
 
+    public function paymentReceived(Order $order): void
+    {
+        $this->notify($order->customer_id, 'payment_received', 'Payment received',
+            'We received $'.number_format((float) $order->total, 2)." for order {$order->order_number}. Waiting for {$order->store->name} to confirm.",
+            ['order_id' => $order->id, 'order_number' => $order->order_number, 'status' => $order->status->value]);
+    }
+
     /** Tell the store's owner + staff about a new order. */
     public function newOrderForStore(Order $order): void
     {

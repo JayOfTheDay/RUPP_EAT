@@ -55,6 +55,9 @@ class Order {
     required this.paymentMethod,
     required this.paymentMethodLabel,
     required this.paymentStatus,
+    this.paymentStatusLabel = '',
+    this.needsPayment = false,
+    this.isTestPayment = false,
     required this.subtotal,
     required this.deliveryFee,
     required this.total,
@@ -87,6 +90,9 @@ class Order {
   final String paymentMethod;
   final String paymentMethodLabel;
   final String paymentStatus;
+  final String paymentStatusLabel;
+  final bool needsPayment;
+  final bool isTestPayment;
   final double subtotal;
   final double deliveryFee;
   final double total;
@@ -111,6 +117,7 @@ class Order {
   final int itemCount;
 
   bool get isDelivery => fulfillment == 'delivery';
+  bool get isOnlinePayment => paymentMethod == 'khqr' || paymentMethod == 'card';
   bool get isActive => !['delivered', 'picked_up', 'cancelled', 'rejected'].contains(status);
   bool get isCompleted => status == 'delivered' || status == 'picked_up';
   bool get isCancelled => status == 'cancelled' || status == 'rejected';
@@ -135,6 +142,9 @@ class Order {
       paymentMethod: j['payment_method'] ?? '',
       paymentMethodLabel: j['payment_method_label'] ?? '',
       paymentStatus: j['payment_status'] ?? 'unpaid',
+      paymentStatusLabel: j['payment_status_label'] ?? '',
+      needsPayment: j['needs_payment'] == true,
+      isTestPayment: j['is_test_payment'] == true,
       subtotal: toDouble(j['subtotal']),
       deliveryFee: toDouble(j['delivery_fee']),
       total: toDouble(j['total']),

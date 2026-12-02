@@ -161,6 +161,9 @@ class ReportService
 
     private function orders(?array $storeIds): Builder
     {
-        return Order::query()->when($storeIds !== null, fn ($q) => $q->whereIn('store_id', $storeIds));
+        return Order::query()
+            ->when($storeIds !== null, fn ($q) => $q->whereIn('store_id', $storeIds))
+            // KHQR / card orders that were never paid never reached the store: leave them out of every report.
+            ->whereNot(fn ($q) => $q->whereIn('payment_method', ['khqr', 'card'])->whereIn('payment_status', ['unpaid', 'pending', 'failed', 'cancelled']));
     }
 }

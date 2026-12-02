@@ -12,9 +12,10 @@ import '../../orders/data/order_repository.dart';
 import '../../stores/data/catalog_repository.dart';
 import '../models/campus.dart';
 import 'order_placed_screen.dart';
+import 'payment_screen.dart';
 import 'pick_building_screen.dart';
 
-/// 1. Delivery or pickup  2. Confirm order  3. Payment method  → Place order
+/// 1. Delivery or pickup  2. Confirm order  3. Payment method (cash, KHQR or card)  → Place order
 class CheckoutScreen extends StatefulWidget {
   const CheckoutScreen({super.key});
 
@@ -32,6 +33,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   String? _setupError;
 
   String _method = 'delivery';
+  String _pay = 'cash'; // cash | khqr | card
   Faculty? _faculty;
   Building? _building;
   Floor? _floor;
@@ -86,14 +88,17 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     try {
       final order = await context.read<OrderRepository>().place({
         'fulfillment_method': _method,
-        'payment_method': _method == 'delivery' ? 'cash_on_delivery' : 'cash_on_pickup',
+        'payment_method': _pay == 'cash' ? (_method == 'delivery' ? 'cash_on_delivery' : 'cash_on_pickup') : _pay,
         'classroom_id': _classroom?.id,
         'delivery_instructions': _instructions.text.trim(),
         'customer_note': _note.text.trim(),
       }, _idempotencyKey);
       if (!mounted) return;
       context.read<CartProvider>().resetLocal();
-      Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => OrderPlacedScreen(order: order)));
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (_) => order.needsPayment ? PaymentScreen(order: order) : OrderPlacedScreen(order: order)),
+      );
     } on ApiException catch (e) {
       if (mounted) showSnack(context, e.message, error: true);
       if (mounted) context.read<CartProvider>().load().catchError((_) {});
@@ -166,21 +171,19 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   StepCard(
                     step: 3,
                     title: 'Payment method',
-                    child: Wrap(spacing: 8, runSpacing: 8, children: [
-                      ChoiceChip(
-                        selected: true,
-                        showCheckmark: false,
-                        avatar: const Icon(Icons.payments_outlined, size: 18),
-                        label: Text(_method == 'delivery' ? 'Cash on delivery' : 'Cash on pickup'),
-                        onSelected: (_) {},
-                      ),
-                      ChoiceChip(
-                        selected: false,
-                        showCheckmark: false,
-                        avatar: const Icon(Icons.qr_code_2_rounded, size: 18),
-                        label: Text(_settings?.khqrEnabled == true ? 'Bakong KHQR' : 'Bakong KHQR · coming soon'),
-                        onSelected: _settings?.khqrEnabled == true ? (_) => showSnack(context, 'KHQR payment is not available yet.') : null,
-                      ),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                      _payOption('cash', Icons.payments_outlined, _method == 'delivery' ? 'Cash on delivery' : 'Cash on pickup',
+                          'Pay when you get your food', true),
+                      _payOption('khqr', Icons.qr_code_2_rounded, 'KHQR', 'Scan with ABA, ACLEDA, Wing or any KHQR bank app',
+                          _settings?.khqrAvailable == true),
+                      _payOption('card', Icons.credit_card_rounded, 'Credit / debit card', 'Visa, Mastercard, UnionPay, JCB',
+                          _settings?.cardAvailable == true),
+                      if (_settings?.paymentTestMode == true && _pay != 'cash')
+                        const Padding(
+                          padding: EdgeInsets.only(top: 4),
+                          child: Text('TEST MODE: KHQR and card are simulated, no money moves.',
+                              style: TextStyle(color: Color(0xFF8A6500), fontWeight: FontWeight.w700, fontSize: 12.5)),
+                        ),
                     ]),
                   ),
                   const SizedBox(height: 12),
@@ -197,13 +200,19 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   ),
                   const SizedBox(height: 20),
                   GradientButton(
-                    label: 'Place order',
+                    label: _pay == 'cash' ? 'Place order' : 'Place order & pay',
                     trailing: money(cart.total),
                     loading: _placing || cartProvider.loading,
                     onPressed: cart.isEmpty ? null : _placeOrder,
                   ),
                   const SizedBox(height: 8),
-                  const Text('You pay in cash when you receive your food.', textAlign: TextAlign.center, style: TextStyle(color: AppColors.textMuted, fontSize: 12.5)),
+                  Text(
+                    _pay == 'cash'
+                        ? 'You pay in cash when you receive your food.'
+                        : 'Your order goes to the store as soon as the payment is confirmed.',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: AppColors.textMuted, fontSize: 12.5),
+                  ),
                 ]),
     );
   }
@@ -292,6 +301,39 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           onChanged: items.isEmpty ? null : onChanged,
         ),
       );
+
+  Widget _payOption(String value, IconData icon, String title, String subtitle, bool available) {
+    final selected = _pay == value;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Material(
+        color: selected ? AppColors.primaryLight : Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: BorderSide(color: selected ? AppColors.primary : AppColors.border, width: selected ? 1.6 : 1),
+        ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: available ? () => setState(() => _pay = value) : null,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            child: Row(children: [
+              Icon(icon, color: available ? AppColors.primary : AppColors.textMuted),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(available ? title : '$title · not available', style: TextStyle(fontWeight: FontWeight.w800, color: available ? AppColors.text : AppColors.textMuted)),
+                  Text(subtitle, style: const TextStyle(color: AppColors.textMuted, fontSize: 12)),
+                ]),
+              ),
+              Icon(selected ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded,
+                  color: selected ? AppColors.primary : AppColors.textMuted),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
 
   Widget _row(String label, String value, {bool total = false}) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 3),

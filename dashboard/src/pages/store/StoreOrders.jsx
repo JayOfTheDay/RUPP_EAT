@@ -101,6 +101,7 @@ function OrderCard({ order, onOpen, onDone }) {
 /** Buttons for the next valid step of an order. */
 export function OrderActions({ order, onDone, compact }) {
   const toast = useToast()
+  const { user } = useAuth()
   const [busy, setBusy] = useState(false)
   const [reject, setReject] = useState(null) // 'rejected' | 'cancelled'
   const [reason, setReason] = useState('')
@@ -138,6 +139,9 @@ export function OrderActions({ order, onDone, compact }) {
   if (order.status === 'ready' && !isDelivery) buttons.push(<button key="pu" className={`btn-accent ${size}`} disabled={busy} onClick={() => setPickup(true)}><Check className="h-4 w-4" />Confirm pickup</button>)
   if (['accepted', 'preparing', 'ready'].includes(order.status) && !compact) {
     buttons.push(<button key="c" className="btn-ghost text-red-600" disabled={busy} onClick={() => setReject('cancelled')}>Cancel order</button>)
+  }
+  if (user?.role === 'admin' && order.payment_status === 'refund_pending' && !compact) {
+    buttons.push(<button key="rf" className="btn-outline text-red-600" disabled={busy} onClick={() => run(() => post(`/admin/orders/${order.id}/refunded`), 'Marked as refunded')}><Check className="h-4 w-4" />Mark refunded</button>)
   }
   if (order.status === 'ready' && isDelivery && compact) buttons.push(<span key="w" className="text-xs text-muted">{order.driver ? 'Driver on the way to collect' : 'Waiting for a driver…'}</span>)
 

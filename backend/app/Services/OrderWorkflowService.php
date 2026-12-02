@@ -16,6 +16,7 @@ use Illuminate\Validation\ValidationException;
  * The order state machine. Every status change goes through transition() so that
  * timestamps, stock, payments, deliveries, logs and notifications stay consistent.
  *
+ *   awaiting_payment ──paid (PaymentService)──> pending      (KHQR / card orders; cancelled if unpaid)
  *   pending ──accept──> accepted ──> preparing ──> ready ──(pickup: store verifies code)──> picked_up
  *      │                    │            │           └─(delivery)─> driver_assigned ─> on_the_way ─> delivered
  *      ├─reject─> rejected  └────────────┴──cancel──> cancelled
@@ -66,10 +67,10 @@ class OrderWorkflowService
         return $this->transition($order, $to, $actor, $input['reason'] ?? $input['note'] ?? null);
     }
 
-    /** Customers may cancel only while the store has not accepted yet. */
+    /** Customers may cancel only while the store has not accepted yet (or while the order is still unpaid). */
     public function cancelByCustomer(Order $order, User $customer, ?string $reason): Order
     {
-        if ($order->status !== OrderStatus::Pending) {
+        if (! in_array($order->status, [OrderStatus::Pending, OrderStatus::AwaitingPayment], true)) {
             throw ValidationException::withMessages(['status' => 'This order was already accepted by the store and can no longer be cancelled. Please contact support.']);
         }
 
@@ -146,7 +147,14 @@ class OrderWorkflowService
         $order->cancelled_at = now();
         $order->cancelled_by = $actor?->id;
         $order->cancel_reason = $reason;
-        $order->payment_status = $order->payment_status === PaymentStatus::Paid ? PaymentStatus::Refunded : PaymentStatus::Cancelled;
+        if ($order->payment_status === PaymentStatus::Paid) {
+            // Paid by KHQR/card: an admin refunds it in the provider portal, then marks it refunded.
+            $order->payment_status = PaymentStatus::RefundPending;
+            $order->payments()->where('status', PaymentStatus::Paid)->update(['status' => PaymentStatus::RefundPending]);
+            ActivityLogger::log('payment.refund_needed', "Order {$order->order_number} was cancelled after payment. Refund it in the provider portal.", $order);
+        } else {
+            $order->payment_status = PaymentStatus::Cancelled;
+        }
         $order->payments()->where('status', PaymentStatus::Pending)->update(['status' => PaymentStatus::Cancelled]);
 
         // Return reserved stock.

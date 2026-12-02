@@ -186,6 +186,9 @@ Louisa Coffee has 2 new orders to accept, Mugiya Udon has one preparing, and dri
 
 Self-pickup: choose *Self-pickup* at checkout; the app shows a 4-digit pickup code that the store enters to confirm hand-over.
 
+Online payment (test mode): choose *KHQR* or *Credit / debit card* at checkout → **Place order & pay** → *Simulate: customer paid*
+(or, for card, **Pay by card** → *Approve TEST payment*). The order only reaches the store after it is paid.
+
 ## Security & integrity
 
 - Sanctum bearer tokens (Android Keystore-backed storage in the app); bcrypt password hashing; login/register rate-limited.
@@ -195,8 +198,49 @@ Self-pickup: choose *Self-pickup* at checkout; the app shows a 4-digit pickup co
 - Orders are created in one transaction with `SELECT … FOR UPDATE` on products (no overselling), plus DB `CHECK` constraints.
 - Duplicate submissions are prevented with an `Idempotency-Key` header (unique per customer).
 - Driver acceptance uses a row lock — only one driver can take a delivery.
-- Cash is marked **paid only when the driver/store confirms hand-over**. **Bakong KHQR** is wired as a disabled option
-  (`KHQR_ENABLED=false`) and is never shown as paid without real verification.
+- Cash is marked **paid only when the driver/store confirms hand-over**. KHQR and card orders are marked paid only after
+  the server itself asks ABA PayWay for the transaction status (see Payments below).
+
+## Payments: cash, KHQR and card (ABA PayWay)
+
+| Method | How the customer pays |
+|---|---|
+| Cash on delivery / pickup | Pays the driver or store; marked paid when they confirm hand-over |
+| **KHQR** | The app shows a KHQR code (and an "Open in ABA Mobile" button). It can be scanned with ABA, ACLEDA, Wing or any KHQR bank app |
+| **Credit / debit card** | Opens ABA PayWay's hosted card page (Visa, Mastercard, UnionPay, JCB) in an in-app browser. Card numbers never touch RUPP Eat |
+
+**Flow.** An online order is created as **Waiting for payment** (`awaiting_payment`). The store does **not** see it yet.
+The app opens the Pay screen and checks the status every 3 s. When PayWay confirms the payment, the order becomes
+**Pending**, the store is notified, and the app shows *Order placed*. A payment link lasts 10 minutes (the customer can
+get a new one). Unpaid orders are cancelled after 30 minutes by `php artisan payments:expire`, which the scheduler runs
+every minute. In production, run `php artisan schedule:work` or a cron entry for `schedule:run`.
+
+**Security.** The amount is always the server's order total. The PayWay callback is only a signal: the server never
+trusts its body. It calls PayWay's *check transaction* API, then compares the amount and currency before marking
+anything paid. A paid order that is later cancelled or rejected becomes **Refund due** (`refund_pending`). The admin
+refunds it in the PayWay merchant portal, then presses **Mark refunded** in the order dialog.
+
+**Turning on real payments**
+
+1. Register a sandbox merchant at <https://sandbox.payway.com.kh/register-sandbox/>. ABA emails a merchant ID and API key.
+2. In `backend/.env` (never commit these):
+
+   ```
+   PAYWAY_MERCHANT_ID=...
+   PAYWAY_API_KEY=...
+   PAYWAY_BASE_URL=https://checkout-sandbox.payway.com.kh   # production: https://checkout.payway.com.kh
+   PAYMENT_PUBLIC_URL=https://your-public-api-host          # e.g. an ngrok URL, so PayWay can reach the callback
+   ```
+3. Run `php artisan config:clear`. KHQR and card now go through PayWay, and test mode switches off automatically.
+
+PayWay's request signing, endpoints and field order follow its developer docs, but they have **not yet been run against a
+live sandbox account**. Test one KHQR and one card payment in the sandbox before going live. The callback is
+`POST /api/payments/payway/callback`.
+
+**Test mode (demo without PayWay keys).** With `PAYMENT_TEST_MODE=true` and `APP_ENV=local`, KHQR and card work with
+a simulator. The app shows a TEST banner and a sample QR that is *not* a real KHQR. It also has *Simulate: customer
+paid / declined* buttons. The card button opens a local TEST checkout page with *Approve / Decline* (no card fields).
+Orders are labelled "(TEST)" everywhere. Test mode never runs outside `APP_ENV=local`, and no money moves.
 
 ## Notifications & real time
 
@@ -217,6 +261,7 @@ add `mobile/android/app/google-services.json` (run `flutterfire configure`) and 
 ## Deployment notes
 
 - Backend: PHP-FPM + Nginx, `APP_ENV=production`, `APP_DEBUG=false`, `php artisan config:cache route:cache`, queue worker
-  (`QUEUE_CONNECTION=database`), real mail driver for password-reset codes, HTTPS.
+  (`QUEUE_CONNECTION=database`), scheduler (`* * * * * php artisan schedule:run`, expires unpaid online orders),
+  real mail driver for password-reset codes, HTTPS, PayWay production keys with `PAYMENT_TEST_MODE=false`.
 - Dashboard: `VITE_API_URL=https://api.example/api npm run build`, then serve `dist/`. Set `CORS_ALLOWED_ORIGINS`.
 - Mobile: `flutter build apk --release --dart-define=API_BASE_URL=https://api.example/api` (configure a release signing key).

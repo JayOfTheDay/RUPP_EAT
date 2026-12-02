@@ -40,7 +40,8 @@ Lists accept `page` and `per_page` (max 100).
 | GET | `/campus/locations` | Faculty → building → floor → classroom tree (public) |
 | GET | `/campus/map` | Campus I outline + bounds, 17 buildings with footprints, coordinates and rooms, store pins (public) |
 | GET | `/orders/{id}/tracking` | Store, destination and live driver position (only people allowed to view the order; driver shown only while it is on its way) |
-| GET | `/settings/public` | Delivery fee, free-delivery threshold, KHQR flag, support contacts (public) |
+| GET | `/settings/public` | Delivery fee, free-delivery threshold, `payments {khqr, card, provider, test_mode}`, support contacts (public) |
+| POST | `/payments/payway/callback` | ABA PayWay callback (public, throttled). Only triggers a server-side *check transaction*; the body is never trusted |
 
 ## Customer
 
@@ -50,10 +51,13 @@ Lists accept `page` and `per_page` (max 100).
 | POST | `/cart/items` | `product_id, quantity, note?, replace?` — **409** if cart holds another store's items |
 | PATCH / DELETE | `/cart/items/{id}` | Change quantity (0 removes) / remove |
 | DELETE | `/cart` | Clear |
-| POST | `/orders` | `fulfillment_method, payment_method, classroom_id (delivery), delivery_instructions?, customer_note?` + header **`Idempotency-Key`**. Items & prices come from the server cart |
-| GET | `/orders` | Role-scoped list. `status=active\|completed\|cancelled\|<csv>`, `store_id, customer_id, driver_id, fulfillment_method, date_from, date_to, search` |
+| POST | `/orders` | `fulfillment_method, payment_method (cash_on_delivery\|cash_on_pickup\|khqr\|card), classroom_id (delivery), delivery_instructions?, customer_note?` + header **`Idempotency-Key`**. Items & prices come from the server cart. KHQR/card orders start as `awaiting_payment` (`needs_payment: true`) |
+| POST | `/orders/{id}/payment` | Start (or reuse) a payment session for an `awaiting_payment` order. Returns `qr_string`/`qr_image`/`deeplink` (KHQR) or a signed `checkout_url` (card), `expires_at`, `is_test` |
+| GET | `/orders/{id}/payment` | Latest session; re-checks the status with the gateway (max once per 3 s). `status` pending\|paid\|failed\|cancelled, plus `order_status` |
+| POST | `/orders/{id}/payment/simulate` | **Test mode only** (`APP_ENV=local` + `PAYMENT_TEST_MODE=true`): `result=paid\|failed` |
+| GET | `/orders` | Role-scoped list. `status=active\|completed\|cancelled\|<csv>`, `store_id, customer_id, driver_id, fulfillment_method, payment_status, date_from, date_to, search`. Store owners never see `awaiting_payment` orders |
 | GET | `/orders/{id}` | Policy: customer, assigned driver, store staff, admin |
-| PATCH | `/orders/{id}/status` | Customer: `cancelled` while pending. Store/admin: see state machine |
+| PATCH | `/orders/{id}/status` | Customer: `cancelled` while pending or awaiting payment (a paid online order becomes `refund_pending`). Store/admin: see state machine |
 | POST | `/orders/{id}/reorder` | Copies available items back into the cart |
 | POST | `/orders/{id}/reviews` | `rating, comment?, products[{product_id, rating, comment?}]` — completed orders only, once |
 | GET / POST | `/favorites`, `/favorites/{storeId}` | List / toggle |
