@@ -141,6 +141,10 @@ class AppTheme {
       progressIndicatorTheme: const ProgressIndicatorThemeData(color: AppColors.accent),
       snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating),
       dividerTheme: const DividerThemeData(color: AppColors.border, space: 1),
+      // Smooth screen changes on Android: fade-forward slide (iOS keeps its default swipe).
+      pageTransitionsTheme: const PageTransitionsTheme(builders: {
+        TargetPlatform.android: FadeForwardsPageTransitionsBuilder(),
+      }),
     );
   }
 }

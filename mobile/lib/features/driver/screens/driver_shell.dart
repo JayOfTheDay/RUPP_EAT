@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/fade_indexed_stack.dart';
 import '../../profile/screens/profile_screen.dart';
 import 'driver_history_screen.dart';
 import 'driver_home_screen.dart';
@@ -24,7 +25,7 @@ class _DriverShellState extends State<DriverShell> {
         navigationBarTheme: Theme.of(context).navigationBarTheme.copyWith(indicatorColor: AppColors.primaryLight),
       ),
       child: Scaffold(
-        body: IndexedStack(index: _index, children: [
+        body: FadeIndexedStack(index: _index, children: [
           DriverHomeScreen(onOpenRequests: () => setState(() => _index = 1), active: _index == 0),
           DriverRequestsScreen(active: _index == 1),
           const DriverHistoryScreen(),

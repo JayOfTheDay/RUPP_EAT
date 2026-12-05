@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../core/widgets/fade_indexed_stack.dart';
 import '../features/cart/providers/cart_provider.dart';
 import '../features/cart/screens/cart_screen.dart';
 import '../features/home/screens/home_screen.dart';
@@ -54,7 +55,7 @@ class _CustomerShellState extends State<CustomerShell> {
     Widget cartIcon(IconData icon) => Badge(isLabelVisible: cartCount > 0, label: Text('$cartCount'), child: Icon(icon));
 
     return Scaffold(
-      body: IndexedStack(index: customerTab.value.index, children: [
+      body: FadeIndexedStack(index: customerTab.value.index, children: [
         const HomeScreen(),
         OrdersScreen(key: _ordersKey),
         const CartScreen(),

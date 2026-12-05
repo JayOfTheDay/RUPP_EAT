@@ -50,17 +50,28 @@ class Campus3DMap extends StatefulWidget {
   State<Campus3DMap> createState() => _Campus3DMapState();
 }
 
+///
+/// Smoothness: pan/zoom never rebuilds the map. Only the light pin layer follows
+/// the zoom (every frame, so pins resize continuously), the map image and the
+/// pulsing outline sit behind their own repaint boundaries, and the "fly to the
+/// court" animation zooms at an even pace (log scale) along a straight path.
 class _Campus3DMapState extends State<Campus3DMap> with TickerProviderStateMixin {
   static const _pinDp = 46.0; // full on-screen pin size
   static const _minCourtPinDp = 22.0; // smallest a food court pin gets when zoomed out
 
   Map3dCalibration? _cal;
   final _controller = TransformationController();
-  late final AnimationController _pulse = AnimationController(vsync: this, duration: const Duration(milliseconds: 1400))..repeat();
-  late final AnimationController _zoom = AnimationController(vsync: this, duration: const Duration(milliseconds: 650));
-  Animation<Matrix4>? _zoomAnim;
-  double _scale = 1;
+  late final AnimationController _pulse = AnimationController(vsync: this, duration: const Duration(milliseconds: 2200))..repeat();
+  late final AnimationController _zoom = AnimationController(vsync: this, duration: const Duration(milliseconds: 750));
+  late final Animation<double> _zoomCurve = CurvedAnimation(parent: _zoom, curve: Curves.easeInOutCubic);
   bool _positioned = false;
+
+  // "Fly to" path: from/to scene point at the viewport centre and scale.
+  Size _viewport = Size.zero;
+  Offset _fromFocus = Offset.zero, _toFocus = Offset.zero;
+  double _fromScale = 1, _toScale = 1;
+
+  double get _scale => _controller.value.getMaxScaleOnAxis();
 
   @override
   void initState() {
@@ -68,14 +79,20 @@ class _Campus3DMapState extends State<Campus3DMap> with TickerProviderStateMixin
     Map3dCalibration.load().then((c) {
       if (mounted) setState(() => _cal = c);
     });
-    _controller.addListener(() {
-      final s = _controller.value.getMaxScaleOnAxis();
-      if ((s - _scale).abs() > 0.01) setState(() => _scale = s);
-    });
-    _zoom.addListener(() {
-      if (_zoomAnim != null) _controller.value = _zoomAnim!.value;
-    });
+    _zoom.addListener(_onZoomTick);
   }
+
+  void _onZoomTick() {
+    final cal = _cal;
+    if (cal == null) return;
+    final t = _zoomCurve.value;
+    // Geometric scale interpolation: every frame zooms by the same factor, so it never "rushes" at one end.
+    final s = math.exp(_lerp(math.log(_fromScale), math.log(_toScale), t));
+    final focus = Offset.lerp(_fromFocus, _toFocus, t)!;
+    _controller.value = _viewAt(_viewport, cal, focus, s);
+  }
+
+  static double _lerp(double a, double b, double t) => a + (b - a) * t;
 
   @override
   void dispose() {
@@ -100,12 +117,14 @@ class _Campus3DMapState extends State<Campus3DMap> with TickerProviderStateMixin
     _positioned = true;
     final s = viewport.height / cal.size.height * 1.6;
     _controller.value = _viewAt(viewport, cal, focus, s);
-    _scale = s;
   }
 
-  void _zoomTo(Matrix4 target) {
-    _zoomAnim = Matrix4Tween(begin: _controller.value.clone(), end: target)
-        .animate(CurvedAnimation(parent: _zoom, curve: Curves.easeInOutCubic));
+  /// Smoothly fly to [focus] (image pixels) at scale [scale].
+  void _flyTo(Offset focus, double scale) {
+    _fromFocus = _controller.toScene(Offset(_viewport.width / 2, _viewport.height / 2));
+    _fromScale = _scale;
+    _toFocus = focus;
+    _toScale = scale;
     _zoom.forward(from: 0);
   }
 
@@ -134,15 +153,12 @@ class _Campus3DMapState extends State<Campus3DMap> with TickerProviderStateMixin
 
     return LayoutBuilder(builder: (context, box) {
       final viewport = box.biggest;
+      _viewport = viewport;
       _initialView(viewport, cal, courtPx ?? Offset(cal.size.width / 2, cal.size.height / 2));
       final minScale = viewport.height / cal.size.height;
       // Zoom where neighbouring court pins stop touching (a little air between them).
       final courtZoom = minGap.isFinite && minGap > 0 ? math.max(minScale * 2, (_pinDp + 8) / minGap) : minScale * 4;
       final maxScale = math.max(minScale * 6, courtZoom * 1.25);
-
-      final pin = _pinDp / _scale; // keep pins the same on-screen size at any zoom
-      // Court pins fit the space between stalls, so zoomed out they shrink instead of piling up.
-      final courtPin = minGap.isFinite ? (minGap * 0.95).clamp(_minCourtPinDp / _scale, pin).toDouble() : pin;
       final courtTop = courtShape.isEmpty ? courtPx?.dy : courtShape.map((p) => p.dy).reduce(math.min);
 
       return InteractiveViewer(
@@ -156,47 +172,71 @@ class _Campus3DMapState extends State<Campus3DMap> with TickerProviderStateMixin
           width: cal.size.width,
           height: cal.size.height,
           child: Stack(clipBehavior: Clip.none, children: [
-            Positioned.fill(child: Image.asset(cal.image, fit: BoxFit.fill, filterQuality: FilterQuality.medium)),
+            // Painted once and reused while panning/zooming.
+            Positioned.fill(
+              child: RepaintBoundary(child: Image.asset(cal.image, fit: BoxFit.fill, filterQuality: FilterQuality.medium)),
+            ),
             if (courtShape.length >= 3)
               Positioned.fill(
-                child: IgnorePointer(child: CustomPaint(painter: _CourtPainter(courtShape, _pulse, strokeWidth: 3 / _scale))),
-              ),
-            for (final s in others) _storePin(cal.toImage(s.position), s, pin),
-            // Real positions inside the court, each pin centred on its stall.
-            for (final s in inCourt) _storePin(cal.toImage(s.position) + Offset(0, courtPin / 2), s, courtPin),
-            if (courtPx != null && courtTop != null)
-              Positioned(
-                left: courtPx.dx - 5 * pin,
-                top: courtTop - pin * 1.05 - (inCourt.isEmpty ? 0 : courtPin / 2),
-                width: 10 * pin,
-                child: Center(
-                  child: GestureDetector(
-                    onTap: () => _zoomTo(_viewAt(viewport, cal, courtPx, courtZoom)),
-                    child: Container(
-                      padding: EdgeInsets.symmetric(horizontal: pin * 0.28, vertical: pin * 0.12),
-                      decoration: BoxDecoration(
-                        color: AppColors.primary,
-                        borderRadius: BorderRadius.circular(pin * 0.3),
-                        boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 6)],
-                      ),
-                      child: Row(mainAxisSize: MainAxisSize.min, children: [
-                        Text('NEW FOOD COURT', style: TextStyle(color: AppColors.gold, fontWeight: FontWeight.w900, fontSize: pin * 0.3)),
-                        SizedBox(width: pin * 0.12),
-                        Icon(Icons.zoom_in_rounded, color: AppColors.gold, size: pin * 0.38),
-                      ]),
-                    ),
-                  ),
+                child: RepaintBoundary(
+                  child: IgnorePointer(child: CustomPaint(painter: _CourtPainter(courtShape, _pulse, _controller))),
                 ),
               ),
+            // Pins keep the same on-screen size at any zoom, so only this layer follows the zoom.
+            Positioned.fill(
+              child: RepaintBoundary(
+                child: ListenableBuilder(
+                  listenable: _controller,
+                  builder: (context, _) {
+                    final scale = _scale;
+                    final pin = _pinDp / scale;
+                    // Court pins fit the space between stalls, so zoomed out they shrink instead of piling up.
+                    final courtPin = minGap.isFinite ? (minGap * 0.95).clamp(_minCourtPinDp / scale, pin).toDouble() : pin;
+                    return Stack(clipBehavior: Clip.none, children: [
+                      for (final s in others) _storePin(cal.toImage(s.position), s, pin),
+                      // Real positions inside the court, each pin centred on its stall.
+                      for (final s in inCourt) _storePin(cal.toImage(s.position) + Offset(0, courtPin / 2), s, courtPin),
+                      if (courtPx != null && courtTop != null)
+                        Positioned(
+                          left: courtPx.dx - 5 * pin,
+                          top: courtTop - pin * 1.05 - (inCourt.isEmpty ? 0 : courtPin / 2),
+                          width: 10 * pin,
+                          child: Center(child: _courtLabel(pin, () => _flyTo(courtPx, courtZoom))),
+                        ),
+                    ]);
+                  },
+                ),
+              ),
+            ),
           ]),
         ),
       );
     });
   }
 
+  Widget _courtLabel(double pin, VoidCallback onTap) => GestureDetector(
+        onTap: onTap,
+        child: Container(
+          padding: EdgeInsets.symmetric(horizontal: pin * 0.28, vertical: pin * 0.12),
+          decoration: BoxDecoration(
+            color: AppColors.primary,
+            borderRadius: BorderRadius.circular(pin * 0.3),
+            boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 6)],
+          ),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Text('NEW FOOD COURT', style: TextStyle(color: AppColors.gold, fontWeight: FontWeight.w900, fontSize: pin * 0.3)),
+            SizedBox(width: pin * 0.12),
+            Icon(Icons.zoom_in_rounded, color: AppColors.gold, size: pin * 0.38),
+          ]),
+        ),
+      );
+
   Widget _storePin(Offset at, MapStore s, double size) => Positioned(
+        key: ValueKey('pin-${s.id}'),
         left: at.dx - size / 2,
         top: at.dy - size,
+        width: size,
+        height: size,
         child: GestureDetector(
           // Ignore taps while the zoom animation moves pins under the finger (e.g. a double tap on the label).
           onTap: () {
@@ -204,20 +244,36 @@ class _Campus3DMapState extends State<Campus3DMap> with TickerProviderStateMixin
           },
           child: Tooltip(
             message: s.name,
-            child: Container(
-              width: size,
-              height: size,
-              padding: EdgeInsets.all(size * 0.06),
+            child: DecoratedBox(
               decoration: BoxDecoration(
                 color: Colors.white,
                 shape: BoxShape.circle,
                 border: Border.all(color: s.isOpenNow ? AppColors.primary : Colors.grey, width: size * 0.06),
                 boxShadow: const [BoxShadow(color: Colors.black38, blurRadius: 6, offset: Offset(0, 2))],
               ),
-              child: ClipOval(
-                child: s.logoUrl == null
-                    ? Icon(Icons.storefront_rounded, size: size * 0.5, color: AppColors.primary)
-                    : Image.network(s.logoUrl!, fit: BoxFit.cover, errorBuilder: (_, __, ___) => Icon(Icons.storefront_rounded, size: size * 0.5)),
+              child: Padding(
+                padding: EdgeInsets.all(size * 0.06),
+                child: ClipOval(
+                  child: s.logoUrl == null
+                      ? Center(child: Icon(Icons.storefront_rounded, size: size * 0.5, color: AppColors.primary))
+                      : Image.network(
+                          s.logoUrl!,
+                          fit: BoxFit.cover,
+                          // Decode logos small once; resizing the pin then never re-decodes them.
+                          cacheWidth: 160,
+                          gaplessPlayback: true,
+                          filterQuality: FilterQuality.medium,
+                          frameBuilder: (_, child, frame, sync) => sync
+                              ? child
+                              : AnimatedOpacity(
+                                  opacity: frame == null ? 0 : 1,
+                                  duration: const Duration(milliseconds: 250),
+                                  curve: Curves.easeOut,
+                                  child: child,
+                                ),
+                          errorBuilder: (_, __, ___) => Center(child: Icon(Icons.storefront_rounded, size: size * 0.5)),
+                        ),
+                ),
               ),
             ),
           ),
@@ -225,17 +281,19 @@ class _Campus3DMapState extends State<Campus3DMap> with TickerProviderStateMixin
       );
 }
 
-/// The food court's real footprint, filled gold with a gently pulsing outline.
+/// The food court's real footprint, filled gold with a gently "breathing" outline.
 class _CourtPainter extends CustomPainter {
-  _CourtPainter(this.shape, this.pulse, {required this.strokeWidth}) : super(repaint: pulse);
+  _CourtPainter(this.shape, this.pulse, this.transform) : super(repaint: Listenable.merge([pulse, transform]));
   final List<Offset> shape;
   final Animation<double> pulse;
-  final double strokeWidth;
+  final TransformationController transform;
 
   @override
   void paint(Canvas canvas, Size size) {
     final path = Path()..addPolygon(shape, true);
-    final t = math.sin(pulse.value * math.pi); // 0 -> 1 -> 0
+    // Cosine ease 0 -> 1 -> 0: no sudden change of direction when the loop restarts.
+    final t = (1 - math.cos(pulse.value * 2 * math.pi)) / 2;
+    final strokeWidth = 3 / transform.value.getMaxScaleOnAxis(); // same on-screen width at any zoom
     canvas.drawPath(path, Paint()..color = AppColors.gold.withValues(alpha: 0.22 + 0.18 * t));
     canvas.drawPath(
       path,
@@ -248,5 +306,5 @@ class _CourtPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_CourtPainter old) => old.shape != shape || old.strokeWidth != strokeWidth;
+  bool shouldRepaint(_CourtPainter old) => old.shape != shape || old.pulse != pulse || old.transform != transform;
 }
